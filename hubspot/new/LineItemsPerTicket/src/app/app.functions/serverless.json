@@ -1,0 +1,16 @@
+{
+  "appFunctions": {
+    "getAssociatedLineItems": {
+      "file": "getAssociatedLineItems.js",
+      "secrets": []
+    },
+    "getOwnerUser": {
+      "file": "getOwnerUser.js",
+      "secrets": []
+    },
+    "myFunc": {
+      "file": "example-function.js",
+      "secrets": []
+    }
+  }
+}
