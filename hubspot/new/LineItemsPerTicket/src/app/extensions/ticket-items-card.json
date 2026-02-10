@@ -1,0 +1,22 @@
+{
+  "type": "crm-card",
+  "data": {
+    "title": "View Ticket Line Items",
+    "uid": "get_ticket_line_items_card",
+    "location": "crm.record.tab",
+    "module": {
+      "file": "TicketLineItemsCard.tsx"
+    },
+    "objectTypes": [
+      {
+        "name": "contacts"
+      },
+      {
+        "name": "deals"
+      },
+      {
+        "name": "tickets"
+      }
+    ]
+  }
+}
