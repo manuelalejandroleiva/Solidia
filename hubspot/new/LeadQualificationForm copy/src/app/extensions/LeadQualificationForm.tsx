@@ -183,8 +183,8 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 		const value = form[config.name];
 		const error = errors[config.name];
 
-		const getSelectValue = () => {
-			if (!submitted) return value ?? "";
+		const getSelectValue = (): string => {
+			if (!submitted) return value.length > 15 ? value.substring(0, 15) + "..." : (value ?? "");
 			if (isValidSelectValue(value, config.options)) {
 				// Si el valor tiene más de 15 caracteres, recórtalo a 15 y agrega "..."
 				return value.length > 15 ? value.substring(0, 15) + "..." : value;
