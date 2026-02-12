@@ -14,6 +14,28 @@ export const fieldConfig = [
       ],
     },
     {
+      name: "needs", // ✅ internal name real
+      label: "Needs",
+      type: "select",
+      options: [
+        { label: "Dolor general, sin urgencia o sin impacto definido", value: "Dolor general, sin urgencia o sin impacto definido" },
+        { label: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)", value: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)", },
+        { label: "Dolor critico y urgente prioridad actual del cliente", value: "Necesidad validada, con impacto en negocio y urgencia definida" },
+      
+      ],
+    },
+    {
+      name: "time", // ✅ internal name real
+      label: "Time",
+      type: "select",
+      options: [
+        { label: "Sin claridad de tiempo o proceso de compras", value: "Sin claridad de tiempo o proceso de compras" },
+        { label: "Horizonte de decision largo(de 6 meses en adelante)", value: "Horizonte de decision largo(de 6 meses en adelante)", },
+        { label: "Decision en meno 6 meses, proceso atractivo y prioritario", value: "Horizonte de decision largo(de 6 meses en adelante)" },
+      
+      ],
+    },
+    {
       name: "budget",
       label: "Budget",
       type: "select",
