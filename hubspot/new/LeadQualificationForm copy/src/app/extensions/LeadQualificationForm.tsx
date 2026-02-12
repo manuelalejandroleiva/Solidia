@@ -191,12 +191,17 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 		return (
 			<Flex justify="center">
 				<Flex direction="column" gap="xs">
-					<Text variant="microcopy">{config.label}</Text>
+					{/* <Text variant="microcopy">{config.label}</Text> */}
 					<FormInputBox>
 						{config.type === "select" ? (
-							<Select value={getSelectValue()} options={config.options} onChange={(v) => updateField(config.name, String(v))} />
+							<Select
+								label={config.label}
+								value={getSelectValue()}
+								options={config.options}
+								onChange={(v) => updateField(config.name, String(v))}
+							/>
 						) : (
-							<Input value={value ?? ""} onChange={(v) => updateField(config.name, v)} label="" name="" />
+							<Input label={config.label} value={value ?? ""} onChange={(v) => updateField(config.name, v)} label="" name="" />
 						)}
 					</FormInputBox>
 
