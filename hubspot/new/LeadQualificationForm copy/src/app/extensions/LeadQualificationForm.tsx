@@ -161,8 +161,33 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 	/* ============================
      SUBMIT
   ============================ */
+	const validateProperties = () => {
+		let emptyProperties = []; // Array para almacenar las propiedades vacías
+
+		for (let key of propertiesToFetch) {
+			if (!properties[key] || properties[key].trim() === "") {
+				emptyProperties.push(key); // Si está vacía, la agregamos al array
+			}
+		}
+
+		if (emptyProperties.length > 0) {
+			// Si hay propiedades vacías, mostramos un alert con sus nombres
+			addAlert({
+				type: "warning",
+				message: `Las siguientes propiedades están vacías: ${emptyProperties.join(", ")}`,
+			});
+			return false;
+		}
+
+		return true; // Si no hay propiedades vacías, la validación es exitosa
+	};
+
 	const handleSubmit = () => {
 		if (!validateForm()) return;
+
+		if (!validateProperties()) {
+			return;
+		}
 
 		const result = evaluateMQL();
 
