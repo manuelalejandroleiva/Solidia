@@ -95,7 +95,9 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 	}, []);
 
 	onCrmPropertiesUpdate(propertiesToFetch, (props) => {
-		setForm((prev) => ({ ...prev, ...sanitizeInitialValues(props) }));
+		const sanitized = sanitizeInitialValues(props);
+		setForm((prev) => ({ ...prev, ...sanitized }));
+		setProperties((prev) => ({ ...prev, ...sanitized }));
 	});
 
 	/* ============================
@@ -193,7 +195,7 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 			<Flex justify="center">
 				<Flex direction="column" gap="flush">
 					{/* <Text variant="microcopy">{config.label}</Text> */}
-					<CrmPropertyList properties={["budget", "authority", "needs", "time"]} direction="column" />
+
 					<FormInputBox>
 						<Box>
 							{config.type === "select" ? (
@@ -249,7 +251,9 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 			{fieldConfig.map((field) => (
 				<Field key={field.name} config={field} />
 			))}
-
+			<FormInputBox>
+				<CrmPropertyList properties={["budget", "authority", "needs", "time"]} direction="column" />
+			</FormInputBox>
 			<Button variant="primary" onClick={handleSubmit}>
 				Qualify
 			</Button>

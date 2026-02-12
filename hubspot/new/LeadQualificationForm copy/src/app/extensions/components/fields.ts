@@ -14,48 +14,6 @@ export const fieldConfig = [
       ],
     },
     {
-      name: "needs", // ✅ internal name real
-      label: "Needs",
-      type: "select",
-      options: [
-        { label: "Dolor general, sin urgencia o sin impacto definido", value: "Dolor general, sin urgencia o sin impacto definido" },
-        { label: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)", value: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)", },
-        { label: "Dolor critico y urgente prioridad actual del cliente", value: "Necesidad validada, con impacto en negocio y urgencia definida" },
-      
-      ],
-    },
-    {
-      name: "time", // ✅ internal name real
-      label: "Time",
-      type: "select",
-      options: [
-        { label: "Sin claridad de tiempo o proceso de compras", value: "Sin claridad de tiempo o proceso de compras" },
-        { label: "Horizonte de decision largo(de 6 meses en adelante)", value: "Horizonte de decision largo(de 6 meses en adelante)", },
-        { label: "Decision en meno 6 meses, proceso atractivo y prioritario", value: "Horizonte de decision largo(de 6 meses en adelante)" },
-      
-      ],
-    },
-    {
-      name: "budget",
-      label: "Budget",
-      type: "select",
-      options: [
-        { label: "No se sabe si existe un presupuesto", value: "No se sabe si existe un presupuesto" },
-        { label: "Existe la posibilidad de presupuesto pero no esta aprovado", value: "Existe la posibilidad de presupuesto pero no esta aprovado" },
-        { label: "Presupuesto identificado o asignado preliminarmente", value: "Presupuesto identificado o asignado preliminarmente" },
-      ],
-    },
-    {
-      name: "authority",
-      label: "Authority",
-      type: "select",
-      options: [
-        { label: "No se sabe quien decide o influye o es un contacto tactico operativo", value: "No se sabe quien decide o influye o es un contacto tactico operativo" },
-        { label: "Contacto influyente validado que participa en el proceso", value: "Contacto influyente validado que participa en el proceso" },
-        { label: "Decisor Final o acceso directo al decisor confirmado", value: "Decisor Final o acceso directo al decisor confirmado" },
-      ],
-    },
-    {
       name: "region",
       label: "Región",
       type: "select",
