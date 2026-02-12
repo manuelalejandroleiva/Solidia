@@ -183,42 +183,38 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 		const value = form[config.name];
 		const error = errors[config.name];
 
-		const getSelectValue = (): string => {
-			if (!submitted) return value.length > 15 ? value.substring(0, 15) + "..." : (value ?? "");
-			if (isValidSelectValue(value, config.options)) {
-				// Si el valor tiene más de 15 caracteres, recórtalo a 15 y agrega "..."
-				return value.length > 15 ? value.substring(0, 15) + "..." : value;
-			}
-			return "";
+		const getSelectValue = () => {
+			if (!submitted) return value ?? "";
+			return isValidSelectValue(value, config.options) ? value : "";
 		};
 
 		return (
-			<Flex justify="center">
-				<Flex direction="column" gap="flush">
+			<Flex justify="center" >
+				<Flex direction="column" gap="flush" >
 					{/* <Text variant="microcopy">{config.label}</Text> */}
 					<FormInputBox>
-						<Box
-							style={{
-								maxWidth: "320px", // 👈 ancho fijo
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-								whiteSpace: "nowrap",
-							}}
-						>
-							{config.type === "select" ? (
-								<Select
-									label={config.label}
-									value={getSelectValue()}
-									options={config.options}
-									onChange={(v) => updateField(config.name, String(v))}
-								/>
-							) : (
-								<Input label={config.label} value={value ?? ""} onChange={(v) => updateField(config.name, v)} name={""} />
-							)}
-						</Box>
+					<Box
+						
+					>
+						{config.type === "select" ? (
+						<Select
+							label={config.label}
+							value={getSelectValue()}
+							options={config.options}
+							onChange={(v) => updateField(config.name, String(v))}
+						/>
+						) : (
+						<Input
+															label={config.label}
+															value={value ?? ""}
+															onChange={(v) => updateField(config.name, v)} name={""}      />
+						)}
+  </Box>
 
-						{error && <Text variant="microcopy">{error}</Text>}
-					</FormInputBox>
+  {error && <Text variant="microcopy">{error}</Text>}
+</FormInputBox>
+
+					
 				</Flex>
 			</Flex>
 		);
