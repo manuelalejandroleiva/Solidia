@@ -12,7 +12,7 @@ hubspot.extend(({ runServerlessFunction, context }) => (
 ));
 
 /* ============================
-   TYPES
+   TYPESl
 ============================ */
 type StageSLA = {
   stageId: string;
