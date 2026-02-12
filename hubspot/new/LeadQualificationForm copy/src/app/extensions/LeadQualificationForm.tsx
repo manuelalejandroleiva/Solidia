@@ -3,6 +3,7 @@ import { Text, Flex, hubspot, Input, Alert, Select, LoadingSpinner, Heading, But
 
 import { fieldConfig } from "./components/fields";
 import FormInputBox from "./components/FormInputBox";
+import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
 
 /* ============================
    HUBSPOT EXTENSION
@@ -192,6 +193,7 @@ const LeadQualificationForm = ({ context, actions, runServerless }) => {
 			<Flex justify="center">
 				<Flex direction="column" gap="flush">
 					{/* <Text variant="microcopy">{config.label}</Text> */}
+					<CrmPropertyList properties={["budget", "authority", "needs", "time"]} direction="column" />
 					<FormInputBox>
 						<Box>
 							{config.type === "select" ? (
