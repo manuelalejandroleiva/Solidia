@@ -1,289 +1,221 @@
 import React, { useEffect, useState } from "react";
-import { Text, Flex, hubspot, Input, Alert, Select, LoadingSpinner, Heading, Button, Box } from "@hubspot/ui-extensions";
-
-import { fieldConfig } from "./components/fields";
-import FormInputBox from "./components/FormInputBox";
+import {
+  Flex,
+  hubspot,
+  Alert,
+  LoadingSpinner,
+  Button,
+  Box,
+} from "@hubspot/ui-extensions";
 import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
 
 /* ============================
    HUBSPOT EXTENSION
 ============================ */
-hubspot.extend<"crm.record.tab">(({ context, actions, runServerlessFunction }) => (
-	<LeadQualificationForm context={context} actions={actions} runServerless={runServerlessFunction} />
-));
+hubspot.extend<"crm.record.tab">(
+  ({ actions, runServerlessFunction }) => (
+    <LeadQualificationForm
+      actions={actions}
+      runServerlessFunction={runServerlessFunction}
+    />
+  )
+);
 
 /* ============================
-   PROPERTIES TO FETCH
+   PROPERTIES
 ============================ */
-const propertiesToFetch = ["cantidad_de_usuarios", "budget", "authority", "region", "territorio", "tipo_de_operacion", "bant_score"];
+const propertiesToFetch = [
+  "cantidad_de_usuarios",
+  "tipo_de_operacion",
+  "budget",
+  "authority",
+  "needs",
+  "time",
+  "region",
+  "territorio",
+  "bant_score", // se usa pero no se muestra
+];
+
+const propertiesToDisplay = [
+  "cantidad_de_usuarios",
+  "tipo_de_operacion",
+  "budget",
+  "authority",
+  "needs",
+  "time",
+  "region",
+  "territorio",
+];
+
+/* ============================
+   REQUIRED FIELDS
+============================ */
+const REQUIRED_FIELDS = [
+  { key: "cantidad_de_usuarios", label: "Cantidad de usuarios" },
+  { key: "budget", label: "Budget" },
+  { key: "authority", label: "Authority" },
+  { key: "needs", label: "Needs" },
+  { key: "time", label: "Time" },
+  { key: "region", label: "Región" },
+  { key: "territorio", label: "Territorio" },
+  { key: "tipo_de_operacion", label: "Tipo de operación" },
+  { key: "bant_score", label: "BANT score" },
+];
 
 /* ============================
    MQL RULES
 ============================ */
 const MQL_RULES = [
-	{
-		id: "users_or_multisite",
-		label: "Cantidad de usuarios >= 250 o Tipo de operación Multisede",
-		check: (form) => +form.cantidad_de_usuarios >= 250 || form.tipo_de_operacion === "Multisede",
-		failReason: (form) => {
-			if (+form.cantidad_de_usuarios < 250 && form.tipo_de_operacion !== "Multisede") {
-				return "Cantidad de usuarios menor a 250 y no es Multisede";
-			}
-			return null;
-		},
-	},
-	{
-		id: "bant_score",
-		label: "BANT score >= 4",
-		check: (form, properties) => +properties.bant_score >= 4,
-		failReason: (form, properties) => (+properties.bant_score < 4 ? "BANT score insuficiente" : null),
-	},
+  {
+    id: "users_or_multisite",
+    check: (form: any) =>
+      +form.cantidad_de_usuarios >= 250 ||
+      form.tipo_de_operacion === "Multisede",
+    failReason: () =>
+      "Cantidad de usuarios menor a 250 y no es Multisede",
+  },
+  {
+    id: "bant_score",
+    check: (form: any) => +form.bant_score >= 4,
+    failReason: () => "BANT score insuficiente",
+  },
 ];
 
 /* ============================
    COMPONENT
 ============================ */
-const LeadQualificationForm = ({ context, actions, runServerless }) => {
-	const { fetchCrmObjectProperties, onCrmPropertiesUpdate, addAlert } = actions;
+const LeadQualificationForm = ({
+  actions,
+  runServerlessFunction,
+}: any) => {
+  const { fetchCrmObjectProperties, onCrmPropertiesUpdate, addAlert } = actions;
 
-	const [loading, setLoading] = useState(true);
-	const [properties, setProperties] = useState<Record<string, string>>({});
-	const [form, setForm] = useState<Record<string, string>>({});
-	const [errors, setErrors] = useState<Record<string, string>>({});
-	const [submitted, setSubmitted] = useState(false);
-	const [fatalError, setFatalError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState<Record<string, any>>({});
+  const [fatalError, setFatalError] = useState("");
 
-	/* ============================
-     HELPERS
-  ============================ */
-	const isValidSelectValue = (value, options) => {
-		if (!value) return false;
-		return options?.some((o) => o.value === value);
-	};
-
-	const sanitizeInitialValues = (props) => {
-		const sanitized = { ...props };
-
-		fieldConfig.forEach((field) => {
-			if (field.type === "select") {
-				if (!isValidSelectValue(props[field.name], field.options)) {
-					sanitized[field.name] = "";
-				}
-			} else {
-				sanitized[field.name] = props[field.name] ?? "";
-			}
-		});
-
-		return sanitized;
-	};
-
-	/* ============================
+  /* ============================
      FETCH PROPERTIES
   ============================ */
-	useEffect(() => {
-		fetchCrmObjectProperties(propertiesToFetch)
-			.then((props) => {
-				const sanitized = sanitizeInitialValues(props);
-				setProperties(sanitized);
-				setForm(sanitized);
-				setLoading(false);
-			})
-			.catch(() => {
-				setFatalError("Failed to load CRM properties");
-				setLoading(false);
-			});
-	}, []);
+  useEffect(() => {
+    fetchCrmObjectProperties(propertiesToFetch)
+      .then((props: Record<string, any>) => {
+        setForm(props ?? {});
+        setLoading(false);
+      })
+      .catch(() => {
+        setFatalError("Failed to load CRM properties");
+        setLoading(false);
+      });
+  }, []);
 
-	onCrmPropertiesUpdate(propertiesToFetch, (props) => {
-		const sanitized = sanitizeInitialValues(props);
-		setForm((prev) => ({ ...prev, ...sanitized }));
-		setProperties((prev) => ({ ...prev, ...sanitized }));
-	});
+  onCrmPropertiesUpdate(propertiesToFetch, (props: Record<string, any>) => {
+    setForm((prev) => ({ ...prev, ...props }));
+  });
 
-	/* ============================
-     FORM HANDLERS
+  /* ============================
+     VALIDATIONS
   ============================ */
-	const updateField = (key: string, value: string) => {
-		setForm((prev) => ({ ...prev, [key]: value }));
+  const validateRequiredFields = () => {
+    const missing: string[] = [];
 
-		// clear error on typing
-		setErrors((prev) => {
-			const { [key]: _, ...rest } = prev;
-			return rest;
-		});
-	};
+    REQUIRED_FIELDS.forEach(({ key, label }) => {
+      const value = form[key];
+      if (!value || String(value).trim() === "") {
+        missing.push(label);
+      }
+    });
 
-	/* ============================
-     VALIDATION
+    return missing;
+  };
+
+  const evaluateMQL = () => {
+    const reasons: string[] = [];
+
+    const isMQL = MQL_RULES.every((rule) => {
+      const passed = rule.check(form);
+      if (!passed) reasons.push(rule.failReason());
+      return passed;
+    });
+
+    return { isMQL, reasons };
+  };
+
+  /* ============================
+     SERVERLESS CALL
   ============================ */
-	const validateForm = () => {
-		const newErrors: Record<string, string> = {};
+  const triggerWorkflow = async (workflowId: string, email: string) => {
+    await runServerlessFunction({
+      name: "triggerWorkflow",
+      parameters: { workflowId, email },
+    });
+  };
 
-		fieldConfig.forEach((field) => {
-			if (field.type === "select") {
-				if (!isValidSelectValue(form[field.name], field.options)) {
-					newErrors[field.name] = `${field.label} is required`;
-				}
-			} else {
-				if (!form[field.name]) {
-					newErrors[field.name] = `${field.label} is required`;
-				}
-			}
-		});
-
-		setErrors(newErrors);
-		setSubmitted(true);
-
-		return Object.keys(newErrors).length === 0;
-	};
-
-	/* ============================
-     EVALUATE MQL
-  ============================ */
-	const evaluateMQL = () => {
-		const failedReasons: string[] = [];
-
-		const passedAllRules = MQL_RULES.every((rule) => {
-			const passed = rule.check(form, properties);
-			if (!passed) {
-				const reason = rule.failReason(form, properties);
-				if (reason) failedReasons.push(reason);
-			}
-			return passed;
-		});
-
-		return {
-			isMQL: passedAllRules,
-			reasons: failedReasons.length ? failedReasons : ["No cumple ninguna condición de calificación"],
-		};
-	};
-
-	/* ============================
+  /* ============================
      SUBMIT
   ============================ */
-	const validateProperties = () => {
-		let emptyProperties = []; // Array para almacenar las propiedades vacías
+  const handleSubmit = async () => {
+    const missing = validateRequiredFields();
+    if (missing.length) {
+      addAlert({
+        type: "warning",
+        message: `Faltan campos obligatorios: ${missing.join(", ")}`,
+      });
+      return;
+    }
 
-		for (let key of propertiesToFetch) {
-			if (!properties[key] || properties[key].trim() === "") {
-				emptyProperties.push(key); // Si está vacía, la agregamos al array
-			}
-		}
+    const result = evaluateMQL();
 
-		if (emptyProperties.length > 0) {
-			// Si hay propiedades vacías, mostramos un alert con sus nombres
-			addAlert({
-				type: "warning",
-				message: `Las siguientes propiedades están vacías: ${emptyProperties.join(", ")}`,
-			});
-			return false;
-		}
+    if (result.isMQL) {
+      try {
+        await triggerWorkflow("123456", form.email);
+        addAlert({
+          type: "success",
+          message: "Lead calificado como MQL y workflow disparado",
+        });
+      } catch {
+        addAlert({
+          type: "danger",
+          message: "Error al disparar el workflow",
+        });
+      }
+    } else {
+      addAlert({
+        type: "warning",
+        message: `Lead NO es MQL: ${result.reasons.join(" | ")}`,
+      });
+    }
+  };
 
-		return true; // Si no hay propiedades vacías, la validación es exitosa
-	};
-
-	const handleSubmit = () => {
-		if (!validateForm()) return;
-
-		if (!validateProperties()) {
-			return;
-		}
-
-		const result = evaluateMQL();
-
-		if (result.isMQL) {
-			addAlert({
-				type: "success",
-				message: "Lead Calificado como MQL",
-			});
-		} else {
-			addAlert({
-				type: "warning",
-				message: `Lead NO calificado como MQL. Motivos: ${result.reasons.join(" | ")}`,
-			});
-		}
-	};
-
-	/* ============================
-     FIELD COMPONENT
-  ============================ */
-	const Field = ({ config }) => {
-		const value = form[config.name];
-		const error = errors[config.name];
-
-		const getSelectValue = () => {
-			if (!submitted) return value ?? "";
-			return isValidSelectValue(value, config.options) ? value : "";
-		};
-
-		return (
-			<Flex justify="center">
-				<Flex direction="column" gap="flush">
-					{/* <Text variant="microcopy">{config.label}</Text> */}
-
-					<FormInputBox>
-						<Box>
-							{config.type === "select" ? (
-								<Select
-									label={config.label}
-									value={getSelectValue()}
-									options={config.options}
-									error={error}
-									validationMessage={error}
-									onChange={(v) => updateField(config.name, String(v))}
-								/>
-							) : (
-								<Input
-									label={config.label}
-									value={value ?? ""}
-									error={error}
-									validationMessage={error}
-									onChange={(v) => updateField(config.name, v)}
-									name={""}
-								/>
-							)}
-						</Box>
-
-						{/* {error && <Text variant="microcopy">{error}</Text>} */}
-					</FormInputBox>
-				</Flex>
-			</Flex>
-		);
-	};
-
-	/* ============================
-     RENDER STATES
-  ============================ */
-	if (loading) {
-		return (
-			<Flex justify="center">
-				<LoadingSpinner label="Loading properties..." />
-			</Flex>
-		);
-	}
-
-	if (fatalError) {
-		return <Alert title="Error">{fatalError}</Alert>;
-	}
-
-	/* ============================
+  /* ============================
      RENDER
   ============================ */
-	return (
-		<Flex direction="column" gap="md" align="center">
-			<Heading>Datos del contacto</Heading>
+  if (loading) {
+    return (
+      <Flex justify="center">
+        <LoadingSpinner label="Loading properties..." />
+      </Flex>
+    );
+  }
 
-			{fieldConfig.map((field) => (
-				<Field key={field.name} config={field} />
-			))}
-			<FormInputBox>
-				<CrmPropertyList properties={["budget", "authority", "needs", "time"]} direction="column" />
-			</FormInputBox>
-			<Button variant="primary" onClick={handleSubmit}>
-				Qualify
-			</Button>
-		</Flex>
-	);
+  if (fatalError) {
+    return <Alert title="Error">{fatalError}</Alert>;
+  }
+
+  return (
+    <Flex direction="column" gap="md" align="center">
+      <Box>
+        <CrmPropertyList
+          properties={propertiesToDisplay}
+          direction="column"
+        />
+      </Box>
+
+      <Button variant="primary" onClick={handleSubmit}>
+        Qualify
+      </Button>
+    </Flex>
+  );
 };
 
 export default LeadQualificationForm;

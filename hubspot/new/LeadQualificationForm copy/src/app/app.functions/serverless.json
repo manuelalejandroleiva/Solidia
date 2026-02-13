@@ -7,6 +7,10 @@
     "getAgentUsers": {
       "file": "getAgentUsers.js",
       "secrets": []
+    },
+    "triggerWorkflow": {
+      "file": "triggerWorkflow.js",
+      "secrets": []
     }
   }
 }
