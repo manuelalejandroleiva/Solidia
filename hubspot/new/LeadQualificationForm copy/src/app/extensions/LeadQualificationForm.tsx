@@ -13,10 +13,10 @@ import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
    HUBSPOT EXTENSION
 ============================ */
 hubspot.extend<"crm.record.tab">(
-  ({ actions, runServerlessFunction }) => (
+  ({ actions, context }) => (
     <LeadQualificationForm
       actions={actions}
-      runServerlessFunction={runServerlessFunction}
+      context={context}
     />
   )
 );
@@ -33,7 +33,8 @@ const propertiesToFetch = [
   "time",
   "region",
   "territorio",
-  "bant_score", // se usa pero no se muestra
+  "bant_score",
+  "status", // IMPORTANTE
 ];
 
 const propertiesToDisplay = [
@@ -86,9 +87,14 @@ const MQL_RULES = [
 ============================ */
 const LeadQualificationForm = ({
   actions,
-  runServerlessFunction,
+  context,
 }: any) => {
-  const { fetchCrmObjectProperties, onCrmPropertiesUpdate, addAlert } = actions;
+  const {
+    fetchCrmObjectProperties,
+    onCrmPropertiesUpdate,
+    addAlert,
+    updateCrmObjectProperties,
+  } = actions;
 
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Record<string, any>>({});
@@ -142,20 +148,11 @@ const LeadQualificationForm = ({
   };
 
   /* ============================
-     SERVERLESS CALL
-  ============================ */
-  const triggerWorkflow = async (workflowId: string, email: string) => {
-    await runServerlessFunction({
-      name: "triggerWorkflow",
-      parameters: { workflowId, email },
-    });
-  };
-
-  /* ============================
      SUBMIT
   ============================ */
   const handleSubmit = async () => {
     const missing = validateRequiredFields();
+
     if (missing.length) {
       addAlert({
         type: "warning",
@@ -166,23 +163,42 @@ const LeadQualificationForm = ({
 
     const result = evaluateMQL();
 
-    if (result.isMQL) {
-      try {
-        await triggerWorkflow("123456", form.email);
-        addAlert({
-          type: "success",
-          message: "Lead calificado como MQL y workflow disparado",
-        });
-      } catch {
-        addAlert({
-          type: "danger",
-          message: "Error al disparar el workflow",
-        });
-      }
-    } else {
+    if (!result.isMQL) {
       addAlert({
         type: "warning",
         message: `Lead NO es MQL: ${result.reasons.join(" | ")}`,
+      });
+      return;
+    }
+
+    // ⛔ Evitar re-disparo si ya está en known
+    if (form.status === "known") {
+      addAlert({
+        type: "info",
+        message: "El workflow ya fue ejecutado para este contacto",
+      });
+      return;
+    }
+
+    try {
+      // ✅ ESTE CAMBIO DISPARA EL WORKFLOW
+      await updateCrmObjectProperties({
+        objectTypeId: "0-1", // Contact
+        objectId: context.objectId,
+        properties: {
+          status: "known", // VALOR INTERNO
+        },
+      });
+
+      addAlert({
+        type: "success",
+        message: "Status actualizado a KNOWN → workflow ejecutado",
+      });
+    } catch (error) {
+      console.error(error);
+      addAlert({
+        type: "danger",
+        message: "Error al actualizar el Status",
       });
     }
   };
@@ -211,7 +227,11 @@ const LeadQualificationForm = ({
         />
       </Box>
 
-      <Button variant="primary" onClick={handleSubmit}>
+      <Button
+        variant="primary"
+        onClick={handleSubmit}
+        disabled={form.status === "known"}
+      >
         Qualify
       </Button>
     </Flex>

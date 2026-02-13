@@ -1,14 +1,12 @@
 exports.main = async (event, callback) => {
     const token = process.env.HUBSPOT_ACCESS_TOKEN;
   
-    const { workflowId, email } = event.inputFields;
+    const workflowId = 1776571475; // Replace with your actual workflow ID
   
-    const url = `https://api.hubapi.com/automation/v3/workflows/${workflowId}/enrollments/contacts/${encodeURIComponent(
-      email
-    )}`;
+    const url = `https://api.hubapi.com/automation/v4/flows/${workflowId}`;
   
     const response = await fetch(url, {
-      method: "POST",
+      method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
