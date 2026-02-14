@@ -35,6 +35,7 @@ const propertiesToFetch = [
   "region",
   "territorio",
   "bant_score",
+  "email",
   "status", // IMPORTANTE
 ];
 
@@ -186,13 +187,17 @@ const LeadQualificationForm = ({
       // ✅ ESTE CAMBIO DISPARA EL WORKFLOW
       const res = await runServerlessFunction({
         name: "qualifyContact",
-        parameters: { objectId }
+		propertiesToSend: ["hs_object_id"],
+        parameters: { email: form.email },
       });
 
-      addAlert({
-        type: "success",
-        message: "Status actualizado a KNOWN → workflow ejecutado",
-      });
+	  if(res.status === "SUCCESS"){
+
+		  addAlert({
+			type: "success",
+			message: "workflow ejecutado",
+		  });
+	  }
     } catch (error) {
       console.error(error);
       addAlert({
