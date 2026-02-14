@@ -5,11 +5,11 @@ exports.main = async (context = {}) => {
     accessToken: process.env.PRIVATE_APP_ACCESS_TOKEN,
   });
 
-  const { status, propertyLabel } = context.parameters || {};
+  const { contacto_mql, propertyLabel } = context.parameters || {};
   const { hs_object_id } = context.propertiesToSend;
 
   if (!hs_object_id) throw new Error("hs_object_id is required");
-  if (!status) throw new Error("status parameter is required");
+  if (!contacto_mql) throw new Error("status parameter is required");
   if (!propertyLabel) throw new Error("propertyLabel parameter is required");
 
   // 🔹 Step 1: Get all contact properties
@@ -26,16 +26,16 @@ exports.main = async (context = {}) => {
 
   // 🔹 Step 3: Validate the status value (for dropdown/select properties)
   const allowedOptions = property.options?.map(opt => opt.value) || [];
-  if (allowedOptions.length > 0 && !allowedOptions.includes(status)) {
+  if (allowedOptions.length > 0 && !allowedOptions.includes(contacto_mql)) {
     throw new Error(
-      `Invalid status value "${status}" for property "${propertyLabel}". Allowed values: ${allowedOptions.join(", ")}`
+      `Invalid status value "${contacto_mql}" for property "${propertyLabel}". Allowed values: ${allowedOptions.join(", ")}`
     );
   }
 
   // 🔹 Step 4: Update the contact
   await hubspotClient.crm.contacts.basicApi.update(hs_object_id, {
     properties: {
-      [internalName]: status,
+      [internalName]: contacto_mql,
     },
   });
 
@@ -43,6 +43,6 @@ exports.main = async (context = {}) => {
     success: true,
     hs_object_id,
     propertyLabel,
-    status,
+    contacto_mql,
   };
 };

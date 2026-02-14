@@ -137,17 +137,17 @@ const LeadQualificationForm = ({
      SERVERLESS CALL
      → solo manda workflowId y email
   ============================ */
-  const triggerWorkflow = async (workflowId: string, email: string) => {
+  const triggerWorkflow = async () => {
     const res = await runServerlessFunction({
       name: "qualifyContact",
       propertiesToSend: ["hs_object_id"],
       parameters: {
-        status: "active",
-        propertyLabel: "Status", // ✅ required
+        contacto_mql: "true", // ✅ pass as string
+        propertyLabel: "Contacto MQL",
       },
     });
     
-    console.log("Workflow trigger response:", res);
+   
   };
 
   /* ============================
@@ -167,10 +167,10 @@ const LeadQualificationForm = ({
 
     if (result.isMQL) {
       try {
-        await triggerWorkflow("123456", form.email); // workflowId correcto
+        await triggerWorkflow(); // workflowId correcto
         addAlert({
           type: "success",
-          message: "Lead calificado como MQL y workflow disparado",
+          message: "Lead calificado como MQL",
         });
       } catch {
         addAlert({
