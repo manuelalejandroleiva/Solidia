@@ -13,11 +13,10 @@ import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
    HUBSPOT EXTENSION
 ============================ */
 hubspot.extend<"crm.record.tab">(
-  ({ actions, context,runServerlessFunction }) => (
+  ({ actions, runServerlessFunction }) => (
     <LeadQualificationForm
-    runServerlessFunction={runServerlessFunction}
       actions={actions}
-      context={context}
+      runServerlessFunction={runServerlessFunction}
     />
   )
 );
@@ -34,9 +33,7 @@ const propertiesToFetch = [
   "time",
   "region",
   "territorio",
-  "bant_score",
-  "email",
-  "status", // IMPORTANTE
+  "bant_score", // se usa solo para validación
 ];
 
 const propertiesToDisplay = [
@@ -57,8 +54,6 @@ const REQUIRED_FIELDS = [
   { key: "cantidad_de_usuarios", label: "Cantidad de usuarios" },
   { key: "budget", label: "Budget" },
   { key: "authority", label: "Authority" },
-  { key: "needs", label: "Needs" },
-  { key: "time", label: "Time" },
   { key: "region", label: "Región" },
   { key: "territorio", label: "Territorio" },
   { key: "tipo_de_operacion", label: "Tipo de operación" },
@@ -72,10 +67,8 @@ const MQL_RULES = [
   {
     id: "users_or_multisite",
     check: (form: any) =>
-      +form.cantidad_de_usuarios >= 250 ||
-      form.tipo_de_operacion === "Multisede",
-    failReason: () =>
-      "Cantidad de usuarios menor a 250 y no es Multisede",
+      +form.cantidad_de_usuarios >= 250 || form.tipo_de_operacion === "Multisede",
+    failReason: () => "Cantidad de usuarios menor a 250 y no es Multisede",
   },
   {
     id: "bant_score",
@@ -89,15 +82,9 @@ const MQL_RULES = [
 ============================ */
 const LeadQualificationForm = ({
   actions,
-  context,
-  runServerlessFunction
+  runServerlessFunction,
 }: any) => {
-  const {
-    fetchCrmObjectProperties,
-    onCrmPropertiesUpdate,
-    addAlert,
-    updateCrmObjectProperties,
-  } = actions;
+  const { fetchCrmObjectProperties, onCrmPropertiesUpdate, addAlert } = actions;
 
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Record<string, any>>({});
@@ -130,9 +117,7 @@ const LeadQualificationForm = ({
 
     REQUIRED_FIELDS.forEach(({ key, label }) => {
       const value = form[key];
-      if (!value || String(value).trim() === "") {
-        missing.push(label);
-      }
+      if (!value || String(value).trim() === "") missing.push(label);
     });
 
     return missing;
@@ -140,14 +125,29 @@ const LeadQualificationForm = ({
 
   const evaluateMQL = () => {
     const reasons: string[] = [];
-
     const isMQL = MQL_RULES.every((rule) => {
       const passed = rule.check(form);
       if (!passed) reasons.push(rule.failReason());
       return passed;
     });
-
     return { isMQL, reasons };
+  };
+
+  /* ============================
+     SERVERLESS CALL
+     → solo manda workflowId y email
+  ============================ */
+  const triggerWorkflow = async (workflowId: string, email: string) => {
+    const res = await runServerlessFunction({
+      name: "qualifyContact",
+      propertiesToSend: ["hs_object_id"],
+      parameters: {
+        status: "active",
+        propertyLabel: "Status", // ✅ required
+      },
+    });
+    
+    console.log("Workflow trigger response:", res);
   };
 
   /* ============================
@@ -155,7 +155,6 @@ const LeadQualificationForm = ({
   ============================ */
   const handleSubmit = async () => {
     const missing = validateRequiredFields();
-
     if (missing.length) {
       addAlert({
         type: "warning",
@@ -166,42 +165,23 @@ const LeadQualificationForm = ({
 
     const result = evaluateMQL();
 
-    if (!result.isMQL) {
+    if (result.isMQL) {
+      try {
+        await triggerWorkflow("123456", form.email); // workflowId correcto
+        addAlert({
+          type: "success",
+          message: "Lead calificado como MQL y workflow disparado",
+        });
+      } catch {
+        addAlert({
+          type: "danger",
+          message: "Error al disparar el workflow",
+        });
+      }
+    } else {
       addAlert({
         type: "warning",
         message: `Lead NO es MQL: ${result.reasons.join(" | ")}`,
-      });
-      return;
-    }
-
-    // ⛔ Evitar re-disparo si ya está en known
-    if (form.status === "known") {
-      addAlert({
-        type: "info",
-        message: "El workflow ya fue ejecutado para este contacto",
-      });
-      return;
-    }
-    const objectId=context.crm?.objectId
-    try {
-      // ✅ ESTE CAMBIO DISPARA EL WORKFLOW
-      const res = await runServerlessFunction({
-        name: "qualifyContact",
-		propertiesToSend: ["hs_object_id"],
-      });
-
-	  if(res.status === "SUCCESS"){
-
-		  addAlert({
-			type: "success",
-			message: "workflow ejecutado",
-		  });
-	  }
-    } catch (error) {
-      console.error(error);
-      addAlert({
-        type: "danger",
-        message: "Error al actualizar el Status",
       });
     }
   };
@@ -209,32 +189,22 @@ const LeadQualificationForm = ({
   /* ============================
      RENDER
   ============================ */
-  if (loading) {
+  if (loading)
     return (
       <Flex justify="center">
         <LoadingSpinner label="Loading properties..." />
       </Flex>
     );
-  }
 
-  if (fatalError) {
-    return <Alert title="Error">{fatalError}</Alert>;
-  }
+  if (fatalError) return <Alert title="Error">{fatalError}</Alert>;
 
   return (
     <Flex direction="column" gap="md" align="center">
       <Box>
-        <CrmPropertyList
-          properties={propertiesToDisplay}
-          direction="column"
-        />
+        <CrmPropertyList properties={propertiesToDisplay} direction="column" />
       </Box>
 
-      <Button
-        variant="primary"
-        onClick={handleSubmit}
-        disabled={form.status === "known"}
-      >
+      <Button variant="primary" onClick={handleSubmit}>
         Qualify
       </Button>
     </Flex>
