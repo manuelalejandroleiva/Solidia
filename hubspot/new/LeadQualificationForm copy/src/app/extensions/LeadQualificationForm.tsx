@@ -188,7 +188,6 @@ const LeadQualificationForm = ({
       const res = await runServerlessFunction({
         name: "qualifyContact",
 		propertiesToSend: ["hs_object_id"],
-        parameters: { email: form.email },
       });
 
 	  if(res.status === "SUCCESS"){
