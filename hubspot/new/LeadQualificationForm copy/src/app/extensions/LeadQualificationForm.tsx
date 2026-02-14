@@ -13,8 +13,9 @@ import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
    HUBSPOT EXTENSION
 ============================ */
 hubspot.extend<"crm.record.tab">(
-  ({ actions, context }) => (
+  ({ actions, context,runServerlessFunction }) => (
     <LeadQualificationForm
+    runServerlessFunction={runServerlessFunction}
       actions={actions}
       context={context}
     />
@@ -88,6 +89,7 @@ const MQL_RULES = [
 const LeadQualificationForm = ({
   actions,
   context,
+  runServerlessFunction
 }: any) => {
   const {
     fetchCrmObjectProperties,
@@ -179,15 +181,12 @@ const LeadQualificationForm = ({
       });
       return;
     }
-
+    const objectId=context.crm?.objectId
     try {
       // ✅ ESTE CAMBIO DISPARA EL WORKFLOW
-      await updateCrmObjectProperties({
-        objectTypeId: "0-1", // Contact
-        objectId: context.objectId,
-        properties: {
-          status: "known", // VALOR INTERNO
-        },
+      const res = await runServerlessFunction({
+        name: "qualifyContact",
+        parameters: { objectId }
       });
 
       addAlert({
