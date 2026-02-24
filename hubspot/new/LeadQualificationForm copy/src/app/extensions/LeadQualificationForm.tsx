@@ -7,6 +7,8 @@ import {
   Button,
   Box,
 } from "@hubspot/ui-extensions";
+
+import {mensajeconfirmacion,multisedeerror,bantscorenotenough,workflowconst} from './file'
 import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
 
 /* ============================
@@ -68,12 +70,12 @@ const MQL_RULES = [
     id: "users_or_multisite",
     check: (form: any) =>
       +form.cantidad_de_usuarios >= 250 || form.tipo_de_operacion === "Multisede",
-    failReason: () => "Cantidad de usuarios menor a 250 y no es Multisede",
+    failReason: () => multisedeerror,
   },
   {
     id: "bant_score",
     check: (form: any) => +form.bant_score >= 4,
-    failReason: () => "BANT score insuficiente",
+    failReason: () => bantscorenotenough,
   },
 ];
 
@@ -170,18 +172,18 @@ const LeadQualificationForm = ({
         await triggerWorkflow(); // workflowId correcto
         addAlert({
           type: "success",
-          message: "Lead calificado como MQL",
+          message: mensajeconfirmacion,
         });
       } catch {
         addAlert({
           type: "danger",
-          message: "Error al disparar el workflow",
+          message: workflowconst,
         });
       }
     } else {
       addAlert({
         type: "warning",
-        message: `Lead NO es MQL: ${result.reasons.join(" | ")}`,
+        message: `${result.reasons.join(" | ")}`,
       });
     }
   };
@@ -205,7 +207,7 @@ const LeadQualificationForm = ({
       </Box>
 
       <Button variant="primary" onClick={handleSubmit}>
-        Qualify
+        Calificar
       </Button>
     </Flex>
   );

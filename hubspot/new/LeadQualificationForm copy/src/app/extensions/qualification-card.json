@@ -1,7 +1,7 @@
 {
   "type": "crm-card",
   "data": {
-    "title": "Qualification form",
+    "title": "Formulario de Calificación de Contactos",
     "uid": "get_lead_qualification_form",
     "location": "crm.record.tab",
     "module": {
