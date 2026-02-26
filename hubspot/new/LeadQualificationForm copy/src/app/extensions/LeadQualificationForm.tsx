@@ -8,8 +8,16 @@ import {
   Box,
 } from "@hubspot/ui-extensions";
 
-import {mensajeconfirmacion,multisedeerror,bantscorenotenough,workflowconst} from './file'
+import {
+  mensajeconfirmacion,
+  multisedeerror,
+  bantscorenotenough,
+  workflowconst,
+  camposobligatorios,
+} from "./file";
+
 import { CrmPropertyList } from "@hubspot/ui-extensions/crm";
+import TimedAlert from "./Alert";
 
 /* ============================
    HUBSPOT EXTENSION
@@ -35,7 +43,7 @@ const propertiesToFetch = [
   "time",
   "region",
   "territorio",
-  "bant_score", // se usa solo para validación
+  "bant_score",
 ];
 
 const propertiesToDisplay = [
@@ -69,7 +77,8 @@ const MQL_RULES = [
   {
     id: "users_or_multisite",
     check: (form: any) =>
-      +form.cantidad_de_usuarios >= 250 || form.tipo_de_operacion === "Multisede",
+      +form.cantidad_de_usuarios >= 250 ||
+      form.tipo_de_operacion === "Multisede",
     failReason: () => multisedeerror,
   },
   {
@@ -91,6 +100,7 @@ const LeadQualificationForm = ({
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<Record<string, any>>({});
   const [fatalError, setFatalError] = useState("");
+  const [warningMsg, setWarningMsg] = useState<string | null>(null);
 
   /* ============================
      FETCH PROPERTIES
@@ -119,7 +129,9 @@ const LeadQualificationForm = ({
 
     REQUIRED_FIELDS.forEach(({ key, label }) => {
       const value = form[key];
-      if (!value || String(value).trim() === "") missing.push(label);
+      if (!value || String(value).trim() === "") {
+        missing.push(label);
+      }
     });
 
     return missing;
@@ -132,24 +144,22 @@ const LeadQualificationForm = ({
       if (!passed) reasons.push(rule.failReason());
       return passed;
     });
+
     return { isMQL, reasons };
   };
 
   /* ============================
-     SERVERLESS CALL
-     → solo manda workflowId y email
+     SERVERLESS
   ============================ */
   const triggerWorkflow = async () => {
-    const res = await runServerlessFunction({
+    await runServerlessFunction({
       name: "qualifyContact",
       propertiesToSend: ["hs_object_id"],
       parameters: {
-        contacto_mql: "true", // ✅ pass as string
+        contacto_mql: "true",
         propertyLabel: "Contacto MQL",
       },
     });
-    
-   
   };
 
   /* ============================
@@ -157,11 +167,9 @@ const LeadQualificationForm = ({
   ============================ */
   const handleSubmit = async () => {
     const missing = validateRequiredFields();
+
     if (missing.length) {
-      addAlert({
-        type: "warning",
-        message: `Faltan campos obligatorios: ${missing.join(", ")}`,
-      });
+      setWarningMsg(`${camposobligatorios}: ${missing.join(", ")}`);
       return;
     }
 
@@ -169,42 +177,50 @@ const LeadQualificationForm = ({
 
     if (result.isMQL) {
       try {
-        await triggerWorkflow(); // workflowId correcto
-        addAlert({
-          type: "success",
-          message: mensajeconfirmacion,
-        });
+        await triggerWorkflow();
+        setWarningMsg(mensajeconfirmacion);
+        return;
       } catch {
-        addAlert({
-          type: "danger",
-          message: workflowconst,
-        });
+        setWarningMsg(workflowconst);
+        return;
       }
     } else {
-      addAlert({
-        type: "warning",
-        message: `${result.reasons.join(" | ")}`,
-      });
+      setWarningMsg(result.reasons.join(" | "));
+      return;
     }
   };
 
   /* ============================
      RENDER
   ============================ */
-  if (loading)
+  if (loading) {
     return (
       <Flex justify="center">
         <LoadingSpinner label="Loading properties..." />
       </Flex>
     );
+  }
 
-  if (fatalError) return <Alert title="Error">{fatalError}</Alert>;
+  if (fatalError) {
+    return <Alert title="Error">{fatalError}</Alert>;
+  }
 
   return (
     <Flex direction="column" gap="md" align="center">
+      {warningMsg && (
+        <TimedAlert
+          type="warning"
+          title="Error de validación"
+          message={warningMsg}
+          duration={10000} // ⏱ 10 segundos
+          onClose={() => setWarningMsg(null)}
+        />
+      )}
       <Box>
         <CrmPropertyList properties={propertiesToDisplay} direction="column" />
       </Box>
+
+      
 
       <Button variant="primary" onClick={handleSubmit}>
         Calificar

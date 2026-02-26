@@ -11,3 +11,5 @@ El contacto no alcanza el puntaje mínimo requerido para continuar el proceso de
 
 export const workflowconst:string=`Error al disparar el workflow.
 No se pudo ejecutar el proceso automático. Por favor, intenta nuevamente o revisa la configuración.`
+
+export const camposobligatorios:string=`Para realizar la calificación es necesario completar los siguientes campos obligatorios:`
