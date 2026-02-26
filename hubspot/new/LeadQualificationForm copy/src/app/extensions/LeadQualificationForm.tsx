@@ -101,7 +101,8 @@ const LeadQualificationForm = ({
   const [form, setForm] = useState<Record<string, any>>({});
   const [fatalError, setFatalError] = useState("");
   const [warningMsg, setWarningMsg] = useState<string | null>(null);
-
+  type AlertType = "warning" | "success" | "danger" | "info";
+  const [typeAlert, setTypeAlert] = useState<AlertType>("warning");
   /* ============================
      FETCH PROPERTIES
   ============================ */
@@ -170,6 +171,7 @@ const LeadQualificationForm = ({
 
     if (missing.length) {
       setWarningMsg(`${camposobligatorios}: ${missing.join(", ")}`);
+      setTypeAlert("warning");
       return;
     }
 
@@ -179,13 +181,16 @@ const LeadQualificationForm = ({
       try {
         await triggerWorkflow();
         setWarningMsg(mensajeconfirmacion);
+        setTypeAlert("success");
         return;
       } catch {
         setWarningMsg(workflowconst);
+        setTypeAlert("danger");
         return;
       }
     } else {
       setWarningMsg(result.reasons.join(" | "));
+      setTypeAlert("danger");
       return;
     }
   };
@@ -209,7 +214,7 @@ const LeadQualificationForm = ({
     <Flex direction="column" gap="md" align="center">
       {warningMsg && (
         <TimedAlert
-          type="warning"
+          type={typeAlert}
           title="Error de validación"
           message={warningMsg}
           duration={10000} // ⏱ 10 segundos
