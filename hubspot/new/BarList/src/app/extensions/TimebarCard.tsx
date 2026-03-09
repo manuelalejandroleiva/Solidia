@@ -4,10 +4,11 @@ import { Heading, Text, Flex, StatusTag, hubspot } from "@hubspot/ui-extensions"
 /* ============================
    HUBSPOT EXTENSION
 ============================ */
-hubspot.extend(({ runServerlessFunction, context }) => (
+hubspot.extend(({ runServerlessFunction, context, actions }) => (
   <TimebarCard
     runServerlessFunction={runServerlessFunction}
     objectId={"crm" in context ? context.crm?.objectId : undefined}
+    actions={actions}
   />
 ));
 
@@ -103,27 +104,41 @@ const useSLA = (
 
   useEffect(() => {
     fetchSLA();
-    const interval = setInterval(fetchSLA, 10 * 60 * 1000);
-    return () => clearInterval(interval);
+    
   }, [fetchSLA]);
 
-  return { stageSla, loading };
+  return { stageSla, loading,fetchSLA };
 };
 
 /* ============================
    MAIN COMPONENT
 ============================ */
-const TimebarCard = ({ runServerlessFunction, objectId }: any) => {
-  const { stageSla, loading } = useSLA(objectId, runServerlessFunction);
+const TimebarCard = ({ runServerlessFunction, objectId, actions }: any) => {
+  const { stageSla, loading, fetchSLA } = useSLA(objectId, runServerlessFunction);
 
-  if (loading) return <Text>Loading SLA…</Text>;
-  if (!stageSla || stageSla.noSla)
-    return <Text>No existe SLA asignado</Text>;
+  useEffect(() => {
+    if (!actions?.onCrmPropertiesUpdate) return;
+    const unsubscribe = actions.onCrmPropertiesUpdate(
+      ["hs_pipeline_stage"],
+      async () => {
+        await actions.refreshObjectProperties();
+        // Esperamos un momento a que el serverless actualice fechas si es necesario
+        setTimeout(() => fetchSLA(), 1000); 
+      }
+    );
+    return () => unsubscribe?.();
+  }, [actions, fetchSLA]);
+
+  if (loading) return <Text>Actualizando cronómetro...</Text>;
+  if (!stageSla || stageSla.noSla) return <Text>No existe SLA asignado</Text>;
 
   return (
     <Flex direction="column" gap="sm">
-      
-      <Countdown endDate={stageSla.fechaFinal} />
+      <Countdown
+        key={stageSla.stageId} // Reinicia el componente al cambiar de etapa
+        endDate={stageSla.fechaFinal}
+        stageId={stageSla.stageId}
+      />
     </Flex>
   );
 };
@@ -131,29 +146,45 @@ const TimebarCard = ({ runServerlessFunction, objectId }: any) => {
 /* ============================
    COUNTDOWN GENÉRICO
 ============================ */
-const Countdown = ({ endDate }: { endDate: number }) => {
-  const [remaining, setRemaining] = useState(
-    Math.max(0, endDate - Date.now())
-  );
-  let raf: number;
-  const tick = () => {
-    const r = Math.max(0, endDate - Date.now());
-    setRemaining(r);
-    if (r > 0) raf = requestAnimationFrame(tick);
-  };
+const Countdown = ({
+  endDate,
+  stageId,
+}: {
+  endDate: number;
+  stageId: string;
+}) => {
+  const [remaining, setRemaining] = useState(Math.max(0, endDate - Date.now()));
+  // Estado para controlar la pausa de 2 segundos
+  const [isDelayed, setIsDelayed] = useState(true);
 
   useEffect(() => {
-    tick();
-    return () => cancelAnimationFrame(raf);
-  }, [endDate]);
+    // 1. Al montar el componente, esperamos 2 segundos
+    const timer = setTimeout(() => {
+      setIsDelayed(false);
+    }, 2000);
+
+    // 2. Solo iniciamos el intervalo de descuento si NO estamos en delay
+    let interval: any;
+    if (!isDelayed) {
+      interval = setInterval(() => {
+        setRemaining(Math.max(0, endDate - Date.now()));
+      }, 1000);
+    } else {
+      // Mientras está en delay, mantenemos el valor inicial actualizado una vez
+      setRemaining(Math.max(0, endDate - Date.now()));
+    }
+
+    return () => {
+      clearTimeout(timer);
+      if (interval) clearInterval(interval);
+    };
+  }, [endDate, isDelayed]);
 
   const hours = remaining / (1000 * 60 * 60);
-
-  const estado =
-    hours > 8 ? "success" : hours > 0 ? "warning" : "danger";
-
-  const texto =
-    hours > 8 ? "A tiempo" : hours > 0 ? "En riesgo" : "Retrasado";
+  const estado = hours > 1 ? "success" : hours > 0 ? "warning" : "danger";
+  
+  // Texto visual para indicar que se está activando
+  const texto = isDelayed ? "Iniciando..." : hours > 1 ? "A tiempo" : hours > 0 ? "En riesgo" : "Vencido";
 
   const formatTime = (ms: number) => {
     const total = Math.floor(ms / 1000);
@@ -165,10 +196,12 @@ const Countdown = ({ endDate }: { endDate: number }) => {
 
   return (
     <Flex align="center" gap="md">
-      <Text>
-        {remaining > 0 ? formatTime(remaining) : "Plazo vencido"}
-      </Text>
-      <StatusTag variant={estado}>{texto}</StatusTag>
+      <Heading>
+        {remaining > 0 ? formatTime(remaining) : "SLA vencido"}{" "}
+        <StatusTag variant={isDelayed ? "info" : estado}>
+          {texto}
+        </StatusTag>
+      </Heading>
     </Flex>
   );
 };
