@@ -209,13 +209,15 @@ const LeadQualificationForm = ({
   if (fatalError) {
     return <Alert title="Error">{fatalError}</Alert>;
   }
+  
+  
 
   return (
     <Flex direction="column" gap="md" align="center">
       {warningMsg && (
         <TimedAlert
           type={typeAlert}
-          title="Error de validación"
+          title={typeAlert === "success" ? "Éxito" : "Error de validación"}
           message={warningMsg}
           duration={10000} // ⏱ 10 segundos
           onClose={() => setWarningMsg(null)}
