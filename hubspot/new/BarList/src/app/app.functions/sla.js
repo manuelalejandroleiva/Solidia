@@ -21,12 +21,9 @@ exports.main = async (context) => {
     );
 
     return {
-      tiempo_restante_sla: properties.tiempo_restante_sla || null,
-      tiempo_restante_sla_2: properties.tiempo_restante_sla_2 || null,
-      tiempo_consumido_sla: properties.tiempo_consumido_sla || null,
-      createdDate: properties.hs_createdate|| null,
-      stage: properties.hs_pipeline_stage || null,
-      pipeline: properties.hs_pipeline || null
+      fecha_fin_sla: properties.tiempo_restante_sla || null,
+      fecha_fin_sla_2: properties.tiempo_restante_sla_2 || null,
+      stage:properties.hs_pipeline_stage || null
     };
   } catch (error) {
     console.error("Error obteniendo SLA:", error);

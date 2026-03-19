@@ -13,34 +13,43 @@ hubspot.extend(({ runServerlessFunction, context, actions }) => (
 ));
 
 /* ============================
-   TYPESl
+   TYPES
 ============================ */
 type StageSLA = {
   stageId: string;
   stageName: string;
-  fechaFinal: number;
-  initialRemaining: number;
-  noSla?: boolean;
-};
-
-type SLAConfig = {
-  label: string;
-  dateField?: string;
+  activeSlaName: string;
+  activeEndDate: number;
+  isCompleted: boolean;
 };
 
 /* ============================
-   SLA CONFIG (REUTILIZABLE)
+   STAGE CONFIG
 ============================ */
-const SLA_CONFIG: Record<string, SLAConfig> = {
-  "1": {
-    label: "",
-    dateField: "tiempo_restante_sla"
-  },
-  "2": {
-    label: "",
-    dateField: "tiempo_restante_sla_2"
-  }
+export const estadoPorId: Record<string, string> = {
+  "1": "Nuevo (Pipeline de Postventa)",
+  "2": "Listo para Asignar (Pipeline de Postventa)",
+  "3": "Asignado (Pipeline de Postventa)",
+  "1315533137": "En Curso (Pipeline de Postventa)",
+  "1315533138": "En Espera de Cliente (Pipeline de Postventa)",
+  "1315533139": "En Espera de Proveedor (Pipeline de Postventa)",
+  "1315533140": "En Pausa (Pipeline de Postventa)",
+  "1315533141": "En Monitoreo (Pipeline de Postventa)",
+  "4": "Completado (Pipeline de Postventa)"
 };
+
+// Orden exacto del pipeline
+const STAGE_ORDER = [
+  "1",          // 0: Nuevo
+  "2",          // 1: Listo para Asignar
+  "3",          // 2: Asignado
+  "1315533137", // 3: En Curso
+  "1315533138", // 4: En Espera de Cliente
+  "1315533139", // 5: En Espera de Proveedor
+  "1315533140", // 6: En Pausa
+  "1315533141", // 7: En Monitoreo
+  "4"           // 8: Completado
+];
 
 /* ============================
    NORMALIZAR SLA
@@ -48,36 +57,45 @@ const SLA_CONFIG: Record<string, SLAConfig> = {
 const buildStageSla = (r: any): StageSLA | null => {
   if (!r?.stage) return null;
 
-  const config = SLA_CONFIG[r.stage];
+  const stageId = r.stage.toString();
+  const stageName = estadoPorId[stageId] || "Etapa desconocida";
+  const stageIndex = STAGE_ORDER.indexOf(stageId);
 
-  if (!config || !config.dateField || !r[config.dateField]) {
-    return {
-      stageId: r.stage,
-      stageName: "No existe SLA asignado",
-      fechaFinal: 0,
-      initialRemaining: 0,
-      noSla: true
-    };
+  let activeSlaName = "";
+  let activeEndDate = 0;
+  let isCompleted = false;
+
+  // Si está entre "Nuevo" y "Asignado" -> Le toca el SLA 1
+  if (stageIndex >= 0 && stageIndex < 3) {
+    activeSlaName = "SLA 1 (Primera Respuesta)";
+    // Asegúrate de usar el nombre de variable correcto de tu backend
+    const fecha = r.fecha_fin_sla_1 || r.fecha_fin_sla; 
+    activeEndDate = fecha ? new Date(fecha).getTime() : 0;
+  } 
+  // Si está entre "En Curso" y "En Monitoreo" -> Le toca el SLA 2
+  else if (stageIndex >= 3 && stageIndex < 8) {
+    activeSlaName = "SLA 2 (Resolución)";
+    const fecha = r.fecha_fin_sla_2;
+    activeEndDate = fecha ? new Date(fecha).getTime() : 0;
+  } 
+  // Si llegó a "Completado"
+  else if (stageIndex === 8) {
+    isCompleted = true;
   }
 
-  const now = Date.now();
-  const fecha = new Date(r[config.dateField]).getTime();
-
   return {
-    stageId: r.stage,
-    stageName: config.label,
-    fechaFinal: fecha,
-    initialRemaining: Math.max(0, fecha - now)
+    stageId,
+    stageName,
+    activeSlaName,
+    activeEndDate,
+    isCompleted
   };
 };
 
 /* ============================
-   HOOK SLA (REUTILIZABLE)
+   HOOK SLA
 ============================ */
-const useSLA = (
-  objectId: string | undefined,
-  runServerlessFunction: any
-) => {
+const useSLA = (objectId: string | undefined, runServerlessFunction: any) => {
   const [stageSla, setStageSla] = useState<StageSLA | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -86,16 +104,16 @@ const useSLA = (
       setLoading(false);
       return;
     }
-
+    setLoading(true);
     try {
       const res = await runServerlessFunction({
         name: "sla",
-        parameters: { objectId }
+        parameters: { objectId },
       });
-
+      console.log("Respuesta Backend:", res?.response);
       setStageSla(buildStageSla(res?.response));
-    } catch (e) {
-      console.error("Error obteniendo SLA:", e);
+    } catch (err) {
+      console.error("Error obteniendo SLA:", err);
       setStageSla(null);
     } finally {
       setLoading(false);
@@ -104,10 +122,9 @@ const useSLA = (
 
   useEffect(() => {
     fetchSLA();
-    
   }, [fetchSLA]);
 
-  return { stageSla, loading,fetchSLA };
+  return { stageSla, loading, fetchSLA };
 };
 
 /* ============================
@@ -122,7 +139,6 @@ const TimebarCard = ({ runServerlessFunction, objectId, actions }: any) => {
       ["hs_pipeline_stage"],
       async () => {
         await actions.refreshObjectProperties();
-        // Esperamos un momento a que el serverless actualice fechas si es necesario
         setTimeout(() => fetchSLA(), 1000); 
       }
     );
@@ -130,63 +146,64 @@ const TimebarCard = ({ runServerlessFunction, objectId, actions }: any) => {
   }, [actions, fetchSLA]);
 
   if (loading) return <Text>Actualizando cronómetro...</Text>;
-  if (!stageSla || stageSla.noSla) return <Text>No existe SLA asignado</Text>;
+  if (!stageSla) return <Text>Datos de SLA no disponibles.</Text>;
 
+  // Si el ticket ya se cerró
+  if (stageSla.isCompleted) {
+    return (
+      <Flex direction="column" gap="sm">
+        <Text format={{ fontWeight: "bold" }}>Estado del SLA</Text>
+        <StatusTag variant="success">Ticket Completado - SLAs detenidos</StatusTag>
+      </Flex>
+    );
+  }
+
+  // Renderizamos el SLA que toca según la etapa
   return (
-    <Flex direction="column" gap="sm">
-      <Countdown
-        key={stageSla.stageId} // Reinicia el componente al cambiar de etapa
-        endDate={stageSla.fechaFinal}
-        stageId={stageSla.stageId}
-      />
+    <Flex direction="column" gap="xs">
+      <Text format={{ fontWeight: "bold" }}>{stageSla.activeSlaName}</Text>
+      {stageSla.activeEndDate > 0 ? (
+        <Countdown endDate={stageSla.activeEndDate} />
+      ) : (
+        <StatusTag variant="warning">Calculando fecha límite...</StatusTag>
+      )}
     </Flex>
   );
 };
 
 /* ============================
-   COUNTDOWN GENÉRICO
+   COUNTDOWN REPARADO
 ============================ */
-const Countdown = ({
-  endDate,
-  stageId,
-}: {
-  endDate: number;
-  stageId: string;
-}) => {
-  const [remaining, setRemaining] = useState(Math.max(0, endDate - Date.now()));
-  // Estado para controlar la pausa de 2 segundos
+const Countdown = ({ endDate }: { endDate: number }) => {
+  const getRemaining = () => {
+    if (!endDate || isNaN(endDate)) return 0;
+    return Math.max(0, endDate - Date.now());
+  };
+
+  const [remaining, setRemaining] = useState(getRemaining());
   const [isDelayed, setIsDelayed] = useState(true);
 
   useEffect(() => {
-    // 1. Al montar el componente, esperamos 2 segundos
-    const timer = setTimeout(() => {
-      setIsDelayed(false);
-    }, 2000);
+    setIsDelayed(true);
+    setRemaining(getRemaining());
+    const timer = setTimeout(() => setIsDelayed(false), 2000);
+    return () => clearTimeout(timer);
+  }, [endDate]);
 
-    // 2. Solo iniciamos el intervalo de descuento si NO estamos en delay
-    let interval: any;
-    if (!isDelayed) {
-      interval = setInterval(() => {
-        setRemaining(Math.max(0, endDate - Date.now()));
-      }, 1000);
-    } else {
-      // Mientras está en delay, mantenemos el valor inicial actualizado una vez
-      setRemaining(Math.max(0, endDate - Date.now()));
-    }
-
-    return () => {
-      clearTimeout(timer);
-      if (interval) clearInterval(interval);
-    };
-  }, [endDate, isDelayed]);
+  useEffect(() => {
+    if (isDelayed) return; 
+    const interval = setInterval(() => {
+      setRemaining(getRemaining());
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isDelayed, endDate]);
 
   const hours = remaining / (1000 * 60 * 60);
   const estado = hours > 1 ? "success" : hours > 0 ? "warning" : "danger";
-  
-  // Texto visual para indicar que se está activando
   const texto = isDelayed ? "Iniciando..." : hours > 1 ? "A tiempo" : hours > 0 ? "En riesgo" : "Vencido";
 
   const formatTime = (ms: number) => {
+    if (isNaN(ms) || ms <= 0) return "0h 0m 0s";
     const total = Math.floor(ms / 1000);
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
@@ -197,11 +214,11 @@ const Countdown = ({
   return (
     <Flex align="center" gap="md">
       <Heading>
-        {remaining > 0 ? formatTime(remaining) : "SLA vencido"}{" "}
-        <StatusTag variant={isDelayed ? "info" : estado}>
-          {texto}
-        </StatusTag>
+        {remaining > 0 ? formatTime(remaining) : "SLA vencido"}
       </Heading>
+      <StatusTag variant={isDelayed ? "info" : (estado as any)}>
+        {texto}
+      </StatusTag>
     </Flex>
   );
 };
