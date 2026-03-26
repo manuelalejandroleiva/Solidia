@@ -213,21 +213,19 @@ const LeadQualificationForm = ({
   
 
   return (
-    <Flex direction="column" gap="md" align="center">
+    <Flex direction="column" gap="lg" align="stretch">
       {warningMsg && (
         <TimedAlert
           type={typeAlert}
           title={typeAlert === "success" ? "Éxito" : "Error de validación"}
           message={warningMsg}
-          duration={10000} // ⏱ 10 segundos
+          duration={10000}
           onClose={() => setWarningMsg(null)}
         />
       )}
       <Box>
         <CrmPropertyList properties={propertiesToDisplay} direction="column" />
       </Box>
-
-      
 
       <Button variant="primary" onClick={handleSubmit}>
         Calificar

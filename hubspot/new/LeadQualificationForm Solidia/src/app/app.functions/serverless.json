@@ -1,0 +1,13 @@
+{
+  "appFunctions": {
+    "qualifyContact": {
+      "file": "qualification-function.js",
+      "secrets": []
+    },
+    "getAgentUsers": {
+      "file": "getAgentUsers.js",
+      "secrets": []
+    }
+    
+  }
+}

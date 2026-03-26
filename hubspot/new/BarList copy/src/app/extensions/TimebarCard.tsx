@@ -87,7 +87,7 @@ const useSLA = (objectId: string | undefined, runServerlessFunction: any) => {
         name: "sla",
         parameters: { objectId },
       });
-      
+      console.log(res)
       setStageSla(buildStageSla(res?.response));
     } catch (err) {
       console.error("Error obteniendo SLA:", err);

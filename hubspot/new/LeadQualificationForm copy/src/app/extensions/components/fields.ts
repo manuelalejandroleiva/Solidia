@@ -5,7 +5,7 @@ export const fieldConfig = [
       type: "input",
     },
     {
-      name: "tipo_de_operacion", // ✅ internal name real
+      name: "tipo_de_operacion",
       label: "Tipo de operación",
       type: "select",
       options: [
@@ -14,25 +14,23 @@ export const fieldConfig = [
       ],
     },
     {
-      name: "needs", // ✅ internal name real
+      name: "needs",
       label: "Needs",
       type: "select",
       options: [
-        { label: "Dolor general, sin urgencia o sin impacto definido", value: "Dolor general, sin urgencia o sin impacto definido" },
-        { label: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)", value: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)", },
-        { label: "Dolor critico y urgente prioridad actual del cliente", value: "Necesidad validada, con impacto en negocio y urgencia definida" },
-      
+        { label: "Dolor sin urgencia", value: "Dolor general, sin urgencia o sin impacto definido" },
+        { label: "Necesidad con impacto", value: "Necesidad validada con impacto en negocio(costo,riesgo,eficiencia)" },
+        { label: "Dolor crítico urgente", value: "Necesidad validada, con impacto en negocio y urgencia definida" },
       ],
     },
     {
-      name: "time", // ✅ internal name real
+      name: "time",
       label: "Time",
       type: "select",
       options: [
-        { label: "Sin claridad de tiempo o proceso de compras", value: "Sin claridad de tiempo o proceso de compras" },
-        { label: "Horizonte de decision largo(de 6 meses en adelante)", value: "Horizonte de decision largo(de 6 meses en adelante)", },
-        { label: "Decision en meno 6 meses, proceso atractivo y prioritario", value: "Decision en meno 6 meses, proceso atractivo y prioritario" },
-      
+        { label: "Sin claridad de tiempo", value: "Sin claridad de tiempo o proceso de compras" },
+        { label: "Horizonte > 6 meses", value: "Horizonte de decision largo(de 6 meses en adelante)" },
+        { label: "Decisión < 6 meses", value: "Decision en meno 6 meses, proceso atractivo y prioritario" },
       ],
     },
     {
@@ -40,9 +38,9 @@ export const fieldConfig = [
       label: "Budget",
       type: "select",
       options: [
-        { label: "No se sabe si existe un presupuesto", value: "No se sabe si existe un presupuesto" },
-        { label: "Existe la posibilidad de presupuesto pero no esta aprovado", value: "Existe la posibilidad de presupuesto pero no esta aprovado" },
-        { label: "Presupuesto identificado o asignado preliminarmente", value: "Presupuesto identificado o asignado preliminarmente" },
+        { label: "Presupuesto desconocido", value: "No se sabe si existe un presupuesto" },
+        { label: "Presupuesto posible", value: "Existe la posibilidad de presupuesto pero no esta aprovado" },
+        { label: "Presupuesto identificado", value: "Presupuesto identificado o asignado preliminarmente" },
       ],
     },
     {
@@ -50,9 +48,9 @@ export const fieldConfig = [
       label: "Authority",
       type: "select",
       options: [
-        { label: "No se sabe quien decide o influye o es un contacto tactico operativo", value: "No se sabe quien decide o influye o es un contacto tactico operativo" },
-        { label: "Contacto influyente validado que participa en el proceso", value: "Contacto influyente validado que participa en el proceso" },
-        { label: "Decisor Final o acceso directo al decisor confirmado", value: "Decisor Final o acceso directo al decisor confirmado" },
+        { label: "Contacto táctico/operativo", value: "No se sabe quien decide o influye o es un contacto tactico operativo" },
+        { label: "Contacto influyente", value: "Contacto influyente validado que participa en el proceso" },
+        { label: "Decisor final", value: "Decisor Final o acceso directo al decisor confirmado" },
       ],
     },
     {
@@ -66,7 +64,7 @@ export const fieldConfig = [
             { label: "Occidente", value: "occidente" },
             { label: "Bajío", value: "bajio" },
             { label: "Centro", value: "centro" },
-            { label: "Zona Metropolitana CDMX", value: "zona_metropolitana_cdmx" },
+            { label: "CDMX", value: "zona_metropolitana_cdmx" },
             { label: "Golfo", value: "golfo" },
             { label: "Sur", value: "sur" },
             { label: "Sureste", value: "sureste" }
@@ -77,10 +75,9 @@ export const fieldConfig = [
       label: "Territorio",
       type: "select",
       options: [
-        { label: "Ciudad de México (CDMX)", value: "cdmx" },
-        { label: "Estado de México", value: "estado_de_mexico" },
+        { label: "CDMX", value: "cdmx" },
+        { label: "Edo. México", value: "estado_de_mexico" },
         { label: "Nayarit", value: "nayarit" },
-        
         { label: "Jalisco", value: "jalisco" },
         { label: "Nuevo León", value: "nuevo_leon" },
         { label: "Coahuila", value: "coahuila" },
@@ -88,7 +85,7 @@ export const fieldConfig = [
         { label: "Puebla", value: "puebla" },
         { label: "Guanajuato", value: "guanajuato" },
         { label: "Yucatán", value: "yucatan" },
-        { label: "Quintana Roo (Cancún)", value: "quintana_roo_cancun" },
+        { label: "Cancún", value: "quintana_roo_cancun" },
         { label: "Baja California", value: "baja_california" },
         { label: "Baja California Sur", value: "baja_california_sur" },
         { label: "Sonora", value: "sonora" },
@@ -102,4 +99,3 @@ export const fieldConfig = [
       ],
     },
   ];
-  
