@@ -1,0 +1,16 @@
+{
+  "type": "crm-card",
+  "data": {
+    "title": "Formulario de Calificación de Contactos",
+    "uid": "get_lead_qualification_form",
+    "location": "crm.record.tab",
+    "module": {
+      "file": "LeadQualificationForm.tsx"
+    },
+    "objectTypes": [
+      {
+        "name": "contacts"
+      }
+    ]
+  }
+}
