@@ -1,0 +1,17 @@
+{
+  "appFunctions": {
+    "generarPdfCotizacion": {
+      "file": "qualification-function.js",
+      "secrets": []
+    },
+    "getAgentUsers": {
+      "file": "getAgentUsers.js",
+      "secrets": []
+    },
+    "generatePdf": {
+      "file": "generate-pdf.js",
+      "secrets": ["HS_FILE_MANAGER_TOKEN"]
+    }
+    
+  }
+}

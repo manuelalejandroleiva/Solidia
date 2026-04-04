@@ -1,0 +1,21 @@
+{
+  "name": "Cotizacion form",
+  "description": "This is an private app that shows a custom card on the Contact record tab built with React-based frontend. This card demonstrates a simple handshake with HubSpot's serverless backend.",
+  "uid": "get_lead_qualification_app",
+  "scopes": [
+    "crm.objects.contacts.read",
+    "crm.objects.contacts.write",
+    "crm.objects.owners.read",
+    "files"
+  ],
+  "public": false,
+  "extensions": {
+    "crm": {
+      "cards": [
+        {
+          "file": "extensions/qualification-card.json"
+        }
+      ]
+    }
+  }
+}
